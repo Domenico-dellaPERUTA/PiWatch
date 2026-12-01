@@ -83,6 +83,65 @@ piwatch/
 └── README.md
 ```
 
+## Backend (Spring Boot)
+
+
+### Architettura Backend Spring Boot
+
+```mermaid
+%%{init: {"theme": "neutral", "themeVariables": {"primaryColor": "#e2e8f0", "primaryTextColor": "#1e293b", "primaryBorderColor": "#64748b", "lineColor": "#475569", "secondaryColor": "#f1f5f9", "tertiaryColor": "#ffffff", "textColor": "#1e293b", "fontSize": "14px"}}}%%
+
+graph TB
+    subgraph Agent["Agent Python"]
+        A1[main.py] --> A2[HTTP POST]
+    end
+
+    subgraph Frontend["Frontend Angular"]
+        F1[Dashboard] --> F2[HTTP GET]
+    end
+
+    subgraph Backend["Spring Boot 4.2.0"]
+        C[MetricsController] --> S[MetricsService]
+        S --> R[MetricsRepository]
+        R --> E[(Entity JPA)]
+    end
+
+    subgraph Database["PostgreSQL 15"]
+        DB[(Tabella metrics)]
+    end
+
+    A2 -->|JSON| C
+    F2 -->|JSON| C
+    R -->|JDBC| DB
+```
+
+### Flusso dei Dati
+
+```mermaid
+%%{init: {"theme": "neutral", "themeVariables": {"primaryColor": "#e2e8f0", "primaryTextColor": "#1e293b", "primaryBorderColor": "#64748b", "lineColor": "#475569", "secondaryColor": "#f1f5f9", "tertiaryColor": "#ffffff", "textColor": "#1e293b", "fontSize": "14px"}}}%%
+
+
+sequenceDiagram
+    participant Agent as Agent Python
+    participant Ctrl as Controller
+    participant Svc as Service
+    participant DB as Database
+
+    Agent->>Ctrl: POST /api/v1/metrics
+    Ctrl->>Svc: save(dto)
+    Svc->>DB: INSERT INTO metrics
+    DB-->>Svc: OK
+    Svc-->>Ctrl: Entity salvata
+    Ctrl-->>Agent: 201 Created
+
+    Agent->>Ctrl: GET /api/v1/metrics
+    Ctrl->>Svc: getLatest()
+    Svc->>DB: SELECT * FROM metrics
+    DB-->>Svc: List<Metrics>
+    Svc-->>Ctrl: JSON
+    Ctrl-->>Agent: 200 OK
+```
+
 
 ## 🛠️ Tech Stack
 
