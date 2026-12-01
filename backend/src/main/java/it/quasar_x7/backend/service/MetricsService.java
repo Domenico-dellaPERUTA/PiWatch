@@ -7,9 +7,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.stream.Collectors;
+import java.util.List;
 
 @Service
-@RequiredArgsConstructor
+@RequiredArgsConstructor //Elimina il costruttore manuale
 public class MetricsService {
 
     private final MetricsRepository repository;
@@ -63,5 +64,9 @@ public class MetricsService {
         }
 
         return repository.save(m);
+    }
+
+    public List<Metrics> getLatestMetrics() {
+        return repository.findTop10ByOrderByIdDesc();
     }
 }
