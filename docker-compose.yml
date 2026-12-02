@@ -45,10 +45,6 @@ services:
       - backend
     environment:
       - BACKEND_URL=http://backend:8080 # Comunica con il servizio 'backend', non localhost
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - /sys:/sys:ro
-      - /var/log:/var/log:ro
     networks:
       - piwatch-network
 
@@ -57,9 +53,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      # Forza Docker a costruire per l'architettura del Raspberry (se compilato lì)
-      platforms:
-        - linux/arm64 
     container_name: piwatch-frontend
     restart: unless-stopped
     depends_on:
@@ -78,7 +71,7 @@ services:
     command: --interval 300 --cleanup # Controlla aggiornamenti ogni 300 secondi (5 min) e pulisce le vecchie immagini
     networks:
       - piwatch-network
-      
+
 volumes:
   postgres_data:
 

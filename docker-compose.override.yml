@@ -3,3 +3,6 @@ services:
     volumes:
       # Sul Mac, override dei volumi Linux-specific
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/sys:ro
+      - /var/log:/var/log:ro
+    

@@ -1,0 +1,28 @@
+services:
+  # --- BACKEND JAVA ---
+  backend:
+    build: !reset null
+    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/backend:latest
+  # --- FRONTEND ANGULAR ---
+  frontend:
+    build: !reset null
+    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/frontend:latest
+  # --- AGENT PYTHON ---
+  agent:
+    build: !reset null
+    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/agent:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/sys:ro
+      - /var/log:/var/log:ro
+  # --- AUTO-UPDATE (Watchtower) ---
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: piwatch-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOME}/.docker/config.json:/config.json:ro
+    command: --interval 300 --cleanup
+    networks:
+      - piwatch-network
