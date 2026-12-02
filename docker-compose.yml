@@ -52,6 +52,33 @@ services:
     networks:
       - piwatch-network
 
+  # --- FRONTEND ANGULAR ---
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      # Forza Docker a costruire per l'architettura del Raspberry (se compilato lì)
+      platforms:
+        - linux/arm64 
+    container_name: piwatch-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80" # Espone la porta 80 di Nginx sulla 4200 del tuo Mac
+    networks:
+      - piwatch-network
+  # --- AUTO-UPDATE (Watchtower) ---
+  watchtower:
+    image: containrrr/watchtower
+    container_name: piwatch-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 300 --cleanup # Controlla aggiornamenti ogni 300 secondi (5 min) e pulisce le vecchie immagini
+    networks:
+      - piwatch-network
+      
 volumes:
   postgres_data:
 
