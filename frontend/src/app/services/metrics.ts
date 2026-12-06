@@ -27,8 +27,8 @@ export interface Metrics {
 
 @Service() // @Injectable({ providedIn: 'root' }) in Angular 22 è stato sostituito da @Service()
 export class MetricsService {
-  private readonly apiUrl = 'http://localhost:8080/api/v1/metrics'; // se URL cambia, httpResource si aggiorna automaticamente
-
+  private readonly apiUrl = '/api/v1/metrics'; // se URL cambia, httpResource si aggiorna automaticamente
+                           
   // httpResource gestisce loading, error e data automaticamente
   readonly metrics = httpResource<Metrics[]>(() => this.apiUrl); 
 
