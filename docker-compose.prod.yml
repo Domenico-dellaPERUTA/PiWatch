@@ -1,21 +1,47 @@
 services:
-  # --- BACKEND JAVA ---
   backend:
-    build: !reset null
-    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/backend:latest
-  # --- FRONTEND ANGULAR ---
+    build: null
+    image: ghcr.io/${GH_USERNAME}/${GH_REPO}/backend:latest
+    container_name: piwatch-backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/piwatch
+      SPRING_DATASOURCE_USERNAME: ${USER_DB:-piwatch_user}
+      SPRING_DATASOURCE_PASSWORD: ${PASS_DB:-piwatch_password}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    networks:
+      - piwatch-network
+
   frontend:
-    build: !reset null
-    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/frontend:latest
-  # --- AGENT PYTHON ---
+    build: null
+    image: ghcr.io/${GH_USERNAME}/${GH_REPO}/frontend:latest
+    container_name: piwatch-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+    networks:
+      - piwatch-network
+
   agent:
-    build: !reset null
-    image: ghcr.io/${GH_USERNAME:?GH_USERNAME mancante}/${GH_REPO:-piwatch}/agent:latest
+    build: null
+    image: ghcr.io/${GH_USERNAME}/${GH_REPO}/agent:latest
+    container_name: piwatch-agent
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      - BACKEND_URL=http://backend:8080
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /sys:/sys:ro
       - /var/log:/var/log:ro
-  # --- AUTO-UPDATE (Watchtower) ---
+    networks:
+      - piwatch-network
+
   watchtower:
     image: containrrr/watchtower:latest
     container_name: piwatch-watchtower
