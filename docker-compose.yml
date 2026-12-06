@@ -24,8 +24,8 @@ services:
     restart: unless-stopped
     depends_on:
       - postgres
-    ports:
-      - "8080:8080"
+    #ports:
+    #  - "8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/piwatch
       SPRING_DATASOURCE_USERNAME: ${USER_DB:-piwatch_user}
