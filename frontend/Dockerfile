@@ -4,7 +4,8 @@ WORKDIR /app
 
 # Copia i file di dipendenze e installa
 COPY package*.json ./
-RUN npm ci
+# Aumenta il timeout a 100 secondi e salta audit/fund
+RUN npm ci --no-audit --no-fund --network-timeout 100000
 
 # Copia il codice sorgente e compila
 COPY . .
