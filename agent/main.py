@@ -18,7 +18,9 @@ if __name__ == "__main__":
             "events": ssh_events,
             "total": len(ssh_events) if isinstance(ssh_events, list) else 0
         }
-        
+        # Stampa il payload prima di inviarlo al backend
+        print(f"📦 Payload in invio: {info}") 
+
         try:
             response = requests.post(metrics_endpoint, json=info, timeout=5)
             if response.status_code == 201:

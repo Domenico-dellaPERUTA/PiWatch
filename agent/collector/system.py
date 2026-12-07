@@ -46,6 +46,9 @@ def get_system_metrics():
 
     temperature = get_raspberry_temperature()
     if temperature is not None:
-        info["temperature"] = f"{temperature}°C"
+        info["temperature"] = round(temperature, 1)  
+    else:
+        info["temperature"] = None  # Esplicita l'assenza del dato
+
 
     return info
