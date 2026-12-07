@@ -20,6 +20,7 @@ public class MetricsService {
         Metrics m = new Metrics();
         m.setTimestamp(dto.timestamp());
         m.setOs(dto.os());
+        m.setTemperature(dto.temperature()); 
 
         if (dto.cpu() != null) {
             m.setCpu(Cpu.builder()
