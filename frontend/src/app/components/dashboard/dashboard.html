@@ -19,58 +19,97 @@
     </div>
   } @else {
     @if (metricsService.latest; as m) {
-      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      
+      <!-- ✅ GRIGLIA AGGIORNATA A 5 COLONNE (lg:grid-cols-5) -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        
+        <!-- CPU -->
         <div class="bg-white rounded-xl shadow p-5 border-l-4 border-blue-500">
           <h3 class="text-sm text-slate-500 uppercase">CPU</h3>
           <p class="text-2xl font-bold text-slate-800">{{ m.cpu.usage }}</p>
           <p class="text-xs text-slate-400">{{ m.cpu.cores }}</p>
         </div>
 
+        <!-- RAM -->
         <div class="bg-white rounded-xl shadow p-5 border-l-4 border-green-500">
           <h3 class="text-sm text-slate-500 uppercase">RAM</h3>
           <p class="text-2xl font-bold text-slate-800">{{ m.ram.used }}</p>
           <p class="text-xs text-slate-400">Disp. {{ m.ram.available }}</p>
         </div>
 
+        <!-- Disco -->
         <div class="bg-white rounded-xl shadow p-5 border-l-4 border-yellow-500">
           <h3 class="text-sm text-slate-500 uppercase">Disco</h3>
           <p class="text-2xl font-bold text-slate-800">{{ m.disk.used }}</p>
           <p class="text-xs text-slate-400">Libero {{ m.disk.free }}</p>
         </div>
 
+        <!-- Docker -->
         <div class="bg-white rounded-xl shadow p-5 border-l-4 border-purple-500">
           <h3 class="text-sm text-slate-500 uppercase">Docker</h3>
           <p class="text-2xl font-bold text-slate-800">{{ m.docker.containers }}</p>
           <p class="text-xs text-slate-400">container attivi</p>
         </div>
+
+        <!-- ✅ NUOVA CARD TEMPERATURA -->
+        <div class="bg-white rounded-xl shadow p-5 border-l-4 border-orange-500">
+          <h3 class="text-sm text-slate-500 uppercase">Temperatura</h3>
+          <p class="text-2xl font-bold text-slate-800">
+            {{ m.temperature ? (m.temperature + '°C') : 'N/D' }}
+          </p>
+          <p class="text-xs text-slate-400">
+            @if (m.temperature && m.temperature > 75) { 🔥 Alta }
+            @else if (m.temperature && m.temperature > 60) { ⚠️ Normale }
+            @else { ❄️ Ottimale }
+          </p>
+        </div>
+
       </section>
 
+      <!-- STORICO -->
       <section class="bg-white rounded-xl shadow overflow-hidden">
         <h2 class="text-xl font-semibold p-4 border-b text-slate-700">Storico (ultime 10)</h2>
-        <table class="w-full text-sm">
-          <thead class="bg-slate-100 text-slate-600">
-            <tr>
-              <th class="px-4 py-2 text-left">ID</th>
-              <th class="px-4 py-2 text-left">Timestamp</th>
-              <th class="px-4 py-2 text-left">OS</th>
-              <th class="px-4 py-2 text-left">CPU</th>
-              <th class="px-4 py-2 text-left">RAM</th>
-              <th class="px-4 py-2 text-left">SSH</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of metricsService.metrics.value(); track row.id) {
-              <tr class="border-b hover:bg-slate-50">
-                <td class="px-4 py-2 font-mono">{{ row.id }}</td>
-                <td class="px-4 py-2">{{ row.timestamp }}</td>
-                <td class="px-4 py-2">{{ row.os }}</td>
-                <td class="px-4 py-2">{{ row.cpu.usage }}</td>
-                <td class="px-4 py-2">{{ row.ram.used }}</td>
-                <td class="px-4 py-2">{{ row.ssh.total }}</td>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-100 text-slate-600">
+              <tr>
+                <th class="px-4 py-2 text-left">ID</th>
+                <th class="px-4 py-2 text-left">Timestamp</th>
+                <th class="px-4 py-2 text-left">OS</th>
+                <th class="px-4 py-2 text-left">CPU</th>
+                <th class="px-4 py-2 text-left">RAM</th>
+                <th class="px-4 py-2 text-left">SSH</th>
+                <th class="px-4 py-2 text-left">Temp</th> <!-- ✅ NUOVA COLONNA -->
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of metricsService.metrics.value(); track row.id) {
+                <tr class="border-b hover:bg-slate-50">
+                  <td class="px-4 py-2 font-mono">{{ row.id }}</td>
+                  <td class="px-4 py-2">{{ row.timestamp }}</td>
+                  <td class="px-4 py-2">{{ row.os }}</td>
+                  <td class="px-4 py-2">{{ row.cpu.usage }}</td>
+                  <td class="px-4 py-2">{{ row.ram.used }}</td>
+                  <td class="px-4 py-2">{{ row.ssh.total }}</td>
+                  
+                  <!-- ✅ CELLA TEMPERATURA CON COLORE DINAMICO -->
+                  <td class="px-4 py-2 font-medium">
+                    @if (row.temperature) {
+                      <span 
+                        [class.text-red-600]="row.temperature > 75"
+                        [class.text-yellow-600]="row.temperature > 60 && row.temperature <= 75"
+                        [class.text-green-600]="row.temperature <= 60">
+                        {{ row.temperature }}°C
+                      </span>
+                    } @else {
+                      <span class="text-slate-400">-</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     }
   }

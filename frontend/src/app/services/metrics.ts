@@ -18,6 +18,7 @@ export interface Metrics {
   id: number;
   timestamp: string;
   os: string;
+  temperature?: number;
   cpu: Cpu;
   ram: Ram;
   disk: Disk;

@@ -14,6 +14,9 @@ public class Metrics {
     private String timestamp;
     private String os;
 
+    @Column(name = "temperature")
+    private Double temperature;
+
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "cpu_id")
     private Cpu cpu;
