@@ -31,6 +31,7 @@ public class MetricsController {
      */
     @PostMapping
     public ResponseEntity<String> receiveMetrics(@RequestBody MetricsDto metrics) {
+        log.info("🔥 TEMPERATURA RICEVUTA NEL DTO: {}", metrics.temperature());
         log.info("Ricevute metriche dal Raspberry Pi, timestamp={}", metrics.timestamp());
         var saved = service.save(metrics);
         return ResponseEntity.status(201).body("Metriche salvate, id=" + saved.getId());
