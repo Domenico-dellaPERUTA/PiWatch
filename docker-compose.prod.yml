@@ -21,10 +21,11 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    ports:
-      - "4200:80"
+    #ports:
+    #  - "4200:80"
     networks:
       - piwatch-network
+      - proxy_net  # ← Collegato alla rete di Nginx Proxy Manager
 
   agent:
     build: null
@@ -52,3 +53,9 @@ services:
     command: --interval 300 --cleanup
     networks:
       - piwatch-network
+
+networks:
+  piwatch-network:
+    driver: bridge
+  proxy_net:  # ← Rete esterna gestita da Nginx Proxy Manager
+    external: true  
