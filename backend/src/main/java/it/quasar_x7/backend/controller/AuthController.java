@@ -4,6 +4,7 @@ package it.quasar_x7.backend.controller;
 import it.quasar_x7.backend.security.JwtService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.Map;
 
