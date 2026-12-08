@@ -6,8 +6,8 @@ spring:
     name: backend
   datasource:
     url: jdbc:postgresql://localhost:5433/piwatch
-    username: ${USER_DB:piwatch}
-    password: ${PASS_DB:piwatch}
+    username: ${USER_DB}
+    password: ${PASS_DB}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -18,3 +18,15 @@ spring:
         format_sql: true
 server:
   port: 8080
+
+# CONFIGURAZIONE JWT
+app:
+  jwt:
+    # Usa la variabile d'ambiente JWT_SECRET
+    secret: ${JWT_SECRET}
+    # 24 ore in millisecondi (configurabile tramite JWT_EXPIRATION)
+    expiration: ${JWT_EXPIRATION:86400000}
+
+  auth: # valori di default per l'autenticazione di base (Basic Auth) per l'API REST
+    username: ${AUTH_USERNAME:admin}
+    password: ${AUTH_PASSWORD:PiWatch2026!}
