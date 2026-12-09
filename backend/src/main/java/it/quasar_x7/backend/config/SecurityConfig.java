@@ -2,6 +2,7 @@
 package it.quasar_x7.backend.config;
 
 import it.quasar_x7.backend.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -31,8 +32,17 @@ public class SecurityConfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-            
-            // 3. Regole di autorizzazione
+
+            // 3. Risposta 401 per richieste senza token o con token non valido
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"error\":\"Non autenticato\"}");
+                })
+            )
+
+            // 4. Regole di autorizzazione
             .authorizeHttpRequests(auth -> auth
                 // Endpoint pubblico per il login (chiunque può chiamarlo)
                 .requestMatchers("/api/v1/auth/login").permitAll()
@@ -44,7 +54,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             
-            // 4. Aggiungi il nostro filtro JWT PRIMA del filtro di autenticazione standard
+            // 5. Aggiungi il nostro filtro JWT PRIMA del filtro di autenticazione standard
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         
         return http.build();

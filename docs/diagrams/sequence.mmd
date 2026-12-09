@@ -16,9 +16,13 @@ sequenceDiagram
     end
     Note over A,B: su 401 l'agent rifà login e ritenta
 
+    Note over F,B: login utente (una volta)
+    F->>B: POST /api/v1/auth/login
+    B-->>F: token JWT
+
     loop ogni 30 s / bottone Aggiorna
-        F->>B: GET /api/v1/metrics
+        F->>B: GET /api/v1/metrics + Bearer token
         B->>D: SELECT ultime 10 per id DESC
         B-->>F: JSON
     end
-    Note over F,B: ⚠️ la GET richiede JWT, il frontend non invia ancora il token
+    Note over F,B: JWT in localStorage, su 401 logout e redirect a /login

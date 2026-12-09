@@ -1,10 +1,10 @@
-
-import { Service } from '@angular/core';
+import { Service, inject } from '@angular/core';
 /*
- *  httpResource è una funzione che crea un Signal reattivo che esegue una richiesta HTTP GET all'URL specificato 
+ *  httpResource è una funzione che crea un Signal reattivo che esegue una richiesta HTTP GET all'URL specificato
  * e restituisce i dati come Signal. Gestisce automaticamente lo stato di caricamento, gli errori e i dati ricevuti.
  */
-import { httpResource } from '@angular/common/http'; 
+import { httpResource } from '@angular/common/http';
+import { AuthService } from './auth';
 
 // --- Interfacce che mappano le Entity Java ---
 export interface Cpu { cores: string; usage: string; }
@@ -28,10 +28,14 @@ export interface Metrics {
 
 @Service() // @Injectable({ providedIn: 'root' }) in Angular 22 è stato sostituito da @Service()
 export class MetricsService {
-  private readonly apiUrl = '/api/v1/metrics'; // se URL cambia, httpResource si aggiorna automaticamente
-                           
-  // httpResource gestisce loading, error e data automaticamente
-  readonly metrics = httpResource<Metrics[]>(() => this.apiUrl); 
+  private readonly auth = inject(AuthService);
+  private readonly apiUrl = '/api/v1/metrics';
+
+  // Il loader dipende dal token: al login la risorsa parte, al logout si ferma.
+  // L'header Authorization viene aggiunto dall'interceptor.
+  readonly metrics = httpResource<Metrics[]>(() =>
+    this.auth.token() ? this.apiUrl : undefined,
+  );
 
   get latest(): Metrics | undefined {
     return this.metrics.value()?.[0];
@@ -41,4 +45,3 @@ export class MetricsService {
     this.metrics.reload();
   }
 }
-

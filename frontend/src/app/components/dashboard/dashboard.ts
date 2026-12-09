@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { AuthService } from '../../services/auth';
 import { MetricsService } from '../../services/metrics';
 
 @Component({
@@ -9,6 +10,7 @@ import { MetricsService } from '../../services/metrics';
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   readonly metricsService = inject(MetricsService);
+  readonly auth = inject(AuthService);
   private intervalId?: number;
 
   ngOnInit(): void {

@@ -54,7 +54,7 @@ Il sistema è composto da **4 container principali** più un sidecar opzionale:
 - **agent** → raccoglie i dati dall'host ogni 30 secondi e li invia al backend;
 - **backend** → API REST Spring Boot protetta da JWT, persiste su PostgreSQL;
 - **postgres** → database relazionale con volume persistente;
-- **frontend** → dashboard Angular servita da Nginx, che fa da proxy verso `/api`;
+- **frontend** → dashboard Angular con login JWT, servita da Nginx che fa da proxy verso `/api`;
 - **watchtower** → sidecar che aggiorna automaticamente le immagini `latest` da GHCR.
 
 <img src="docs/diagrams/architecture.png" alt="Architettura PiWatch" width="460" />
@@ -69,7 +69,8 @@ Sorgente Mermaid modificabile: [`docs/diagrams/architecture.mmd`](docs/diagrams/
 2. Ogni 30 secondi raccoglie sistema, Docker e SSH e invia un `POST /api/v1/metrics` con il token.
 3. Se riceve `401`, rifà il login e ritenta una volta.
 4. Il backend salva la lettura e tutte le entità collegate.
-5. La dashboard richiede le ultime 10 letture ogni 30 secondi o al click su **Aggiorna**.
+5. L'utente accede dalla pagina di login; il JWT viene salvato in `localStorage` e allegato a ogni chiamata API.
+6. La dashboard richiede le ultime 10 letture ogni 30 secondi o al click su **Aggiorna**. Se una chiamata restituisce `401`, il token viene cancellato e si torna al login.
 
 <img src="docs/diagrams/sequence.png" alt="Flusso dati PiWatch" width="980" />
 
@@ -82,7 +83,7 @@ Sorgente Mermaid modificabile: [`docs/diagrams/sequence.mmd`](docs/diagrams/sequ
 | `piwatch-agent` | Python 3.11, psutil, Docker SDK, requests | Collector inviato al backend | — |
 | `piwatch-backend` | Spring Boot 4.2, Java 27, JPA/Hibernate, Spring Security + JJWT | API REST, autenticazione, persistenza | `8080` interna |
 | `piwatch-postgres` | PostgreSQL 15-alpine | Storage relazionale | `5433` host → `5432` |
-| `piwatch-frontend` | Angular 22, Tailwind CSS 4, Nginx | Dashboard e reverse proxy `/api` | `4200` host → `80` |
+| `piwatch-frontend` | Angular 22, Tailwind CSS 4, Nginx | Dashboard, login JWT e reverse proxy `/api` | `4200` host → `80` |
 | `piwatch-watchtower` | containrrr/watchtower | Auto-update immagini ogni 5 min | — |
 
 ## Cosa monitora
@@ -122,7 +123,7 @@ Note importanti:
 
 ## API REST
 
-Base URL: `http://localhost:8080/api/v1` (oppure `/api/v1` passando dal frontend). Tutti gli endpoint tranne il login richiedono `Authorization: Bearer <JWT>`.
+Base URL: `http://localhost:8080/api/v1` (oppure `/api/v1` passando dal frontend). Tutti gli endpoint tranne il login richiedono `Authorization: Bearer <JWT>`; senza token o con token non valido la risposta è `401`. Il frontend aggiunge l'header con un interceptor e, su `401`, cancella il token e reindirizza a `/login`.
 
 | Metodo | Endpoint | Auth | Descrizione |
 |---|---|---|---|
@@ -189,7 +190,12 @@ PiWatch/
 ├── frontend/
 │   ├── src/app/
 │   │   ├── components/dashboard/   # UI + refresh automatico
-│   │   └── services/metrics.ts     # httpResource verso /api/v1/metrics
+│   │   ├── components/login/       # form di accesso
+│   │   ├── services/
+│   │   │   ├── auth.ts             # login, token in localStorage, logout
+│   │   │   ├── auth.interceptor.ts # Bearer JWT e logout su 401
+│   │   │   ├── auth.guard.ts       # route protette
+│   │   │   └── metrics.ts          # httpResource verso /api/v1/metrics
 │   ├── nginx.conf                  # SPA fallback + proxy /api → backend:8080
 │   ├── proxy.conf.json             # proxy per `npm start`
 │   ├── Dockerfile · package.json
@@ -236,6 +242,8 @@ docker compose up -d --build
 
 Dashboard: <http://localhost:4200> · Log: `docker compose logs -f agent backend` · Stop: `docker compose down`.
 
+La prima schermata è il login: usare `AUTH_USERNAME` / `AUTH_PASSWORD` configurate nel backend.
+
 Con `docker compose up` viene caricato automaticamente anche `docker-compose.override.yml`, che monta in sola lettura `/sys`, `/var/log` e il socket Docker (utile su macOS).
 
 ### Sviluppo senza Docker
@@ -259,7 +267,7 @@ pip install -r requirements.txt
 BACKEND_URL=http://localhost:8080 AUTH_USERNAME=... AUTH_PASSWORD=... python main.py
 ```
 
-L'agent locale richiede accesso a `/var/run/docker.sock`, `/sys` e `/var/log/auth.log`.
+L'agent locale richiede accesso a `/var/run/docker.sock`, `/sys` e `/var/log/auth.log`. La dashboard su <http://localhost:4200> richiede il login con `AUTH_USERNAME` / `AUTH_PASSWORD`.
 
 ### Produzione (Raspberry Pi)
 
@@ -273,6 +281,7 @@ cp .env.example .env
 
 - `docker-compose.prod.yml` usa le immagini GHCR e collega il frontend alla rete esterna `proxy_net`.
 - Nginx Proxy Manager: inoltrare `watch.local` → `piwatch-frontend:80`.
+- Al primo accesso usare le credenziali `AUTH_USERNAME` / `AUTH_PASSWORD` del `.env`.
 - Watchtower controlla gli aggiornamenti ogni 300 secondi e rimuove le vecchie immagini.
 - `./update-force.sh` fa `git pull` e riavvia forzando il pull delle immagini.
 
@@ -298,7 +307,7 @@ Il workflow `.github/workflows/ci-cd.yml` compila e pubblica **solo immagini `li
 
 ## Limiti noti
 
-- **Dashboard e JWT:** `GET /api/v1/metrics` è protetta, ma il frontend non invia il token. Finché non viene aggiunto un login/interceptor (o non si rende pubblica la GET), la dashboard riceve `401`.
+- **Sessione frontend:** il JWT è salvato in `localStorage` e non esiste refresh token; alla scadenza (24 h di default) si torna al login. Un XSS sulla dashboard potrebbe leggere il token.
 - **Variabili nei compose:** vedi la nota nella sezione [Configurazione](#configurazione); senza `JWT_SECRET` e `AUTH_*` il backend non si avvia.
 - **SSH:** su Raspberry Pi OS recenti `/var/log/auth.log` può non esistere (log su journald); l'agent restituisce un errore e `total` resta `0`. Inoltre vengono rilette le stesse ultime 500 righe a ogni ciclo, quindi gli eventi si ripetono tra una lettura e l'altra.
 - **Storage:** nessuna retention o paginazione. La GET restituisce solo 10 record, ma la tabella `metrics` cresce indefinitamente.
@@ -314,7 +323,8 @@ Mappa dei punti di intervento:
 | Frequenza di raccolta | `agent/main.py` (`time.sleep(30)`) |
 | Nuova metrica | collector in `agent/collector/` → `MetricsDto` → entity → `MetricsService.save()` → `frontend/src/app/services/metrics.ts` + dashboard |
 | Nuovo endpoint / query | `controller/`, `service/`, `repository/` |
-| Autenticazione | `SecurityConfig`, `JwtService`, `AuthController`, login in `agent/main.py` |
+| Autenticazione backend | `SecurityConfig`, `JwtService`, `AuthController`, login in `agent/main.py` |
+| Login / sessione frontend | `frontend/src/app/services/auth.ts`, `auth.interceptor.ts`, `auth.guard.ts`, `components/login/` |
 | UI / refresh | `frontend/src/app/components/dashboard/`, `services/metrics.ts` |
 | Deploy / immagini | `docker-compose*.yml`, `.github/workflows/ci-cd.yml`, `start.sh` |
 | Diagrammi | sorgenti in `docs/diagrams/*.mmd`; rigenerare i PNG dopo una modifica |
@@ -323,7 +333,7 @@ Invarianti da rispettare:
 
 - Il contratto `POST /metrics` usa **stringhe con unità** per CPU/RAM/disco e timestamp locale senza timezone; `temperature` è nullable.
 - `GET /metrics` restituisce **entità JPA complete** (con gli id annidati), non DTO, e solo gli ultimi 10 record.
-- Autenticazione **stateless** con JWT HMAC-SHA256; solo `/api/v1/auth/login` è pubblico. L'agent tiene il token in memoria e rifà login su `401`.
+- Autenticazione **stateless** con JWT HMAC-SHA256; solo `/api/v1/auth/login` è pubblico. L'agent tiene il token in memoria e rifà login su `401`; il frontend lo salva in `localStorage`, lo invia con un interceptor e su `401` esegue logout e redirect a `/login`.
 - Lo schema DB è generato da Hibernate (`ddl-auto: update`), non esistono migrazioni: modificare le entity è sufficiente, ma attenzione ai dati esistenti.
 - L'agent vede solo i container **running** e usa il socket Docker in sola lettura.
-- Il frontend non ha login: la richiesta GET è attualmente senza `Authorization`.
+- Le route della dashboard sono protette da `authGuard`; `/login` usa `guestGuard` per rimandare gli utenti già autenticati alla dashboard.
