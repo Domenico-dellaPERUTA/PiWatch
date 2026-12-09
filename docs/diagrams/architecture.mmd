@@ -1,0 +1,15 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "16px"}}}%%
+flowchart TB
+    BROWSER["Browser"] --> FRONTEND
+
+    subgraph HOST["Raspberry Pi · host Docker"]
+        direction TB
+        FRONTEND["piwatch-frontend<br/>Angular + Nginx :80"]
+        BACKEND["piwatch-backend<br/>Spring Boot :8080"]
+        DB[("piwatch-postgres<br/>PostgreSQL 15 :5432")]
+        AGENT["piwatch-agent<br/>Python 3.11"]
+
+        FRONTEND -->|"proxy /api"| BACKEND
+        AGENT -->|"POST /metrics<br/>Bearer JWT"| BACKEND
+        BACKEND <-->|JDBC| DB
+    end

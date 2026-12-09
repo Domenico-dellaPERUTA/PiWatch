@@ -1,0 +1,6 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "18px"}}}%%
+flowchart LR
+    PUSH["push / merge su main"] --> ACTIONS["GitHub Actions"]
+    ACTIONS -->|"buildx linux/arm64"| IMAGES["backend<br/>frontend<br/>agent"]
+    IMAGES -->|"tag :latest"| GHCR[("ghcr.io/owner/repo")]
+    GHCR -->|"pull"| PI["Raspberry Pi<br/>start.sh · Watchtower"]

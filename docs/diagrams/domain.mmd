@@ -1,0 +1,53 @@
+%%{init: {"theme": "neutral", "themeVariables": {"fontSize": "16px", "fontFamily": "Arial, sans-serif"}}}%%
+classDiagram
+    direction TB
+    class Metrics {
+      +Long id
+      +String timestamp
+      +String os
+      +Double temperature
+      +Long cpu_id
+      +Long ram_id
+      +Long disk_id
+      +Long docker_id
+      +Long ssh_id
+    }
+    class Cpu {
+      +Long id
+      +String cores
+      +String usage
+    }
+    class Ram {
+      +Long id
+      +String total
+      +String used
+      +String available
+    }
+    class Disk {
+      +Long id
+      +String total
+      +String used
+      +String free
+    }
+    class DockerInfo {
+      +Long id
+      +String version
+      +int containers
+    }
+    class ContainerInfo {
+      +Long id
+      +String containerId
+      +String name
+      +String status
+    }
+    class SshInfo {
+      +Long id
+      +String eventsJson
+      +int total
+    }
+    Metrics "1" *-- "1" Cpu
+    Metrics "1" *-- "1" Ram
+    Metrics "1" *-- "1" Disk
+    Metrics "1" *-- "1" DockerInfo
+    Metrics "1" *-- "1" SshInfo
+    DockerInfo "1" *-- "0..*" ContainerInfo
