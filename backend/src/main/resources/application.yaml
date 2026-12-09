@@ -30,3 +30,6 @@ app:
   auth: # valori di default per l'autenticazione di base (Basic Auth) per l'API REST
     username: ${AUTH_USERNAME}
     password: ${AUTH_PASSWORD}
+
+  metrics:
+    retention-days: ${METRICS_RETENTION_DAYS:5}

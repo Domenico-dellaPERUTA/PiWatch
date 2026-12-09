@@ -1,6 +1,7 @@
 package it.quasar_x7.backend.repository;
 
 import it.quasar_x7.backend.entity.Metrics; // Importa l'entità Metrics
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
@@ -16,4 +17,9 @@ public interface MetricsRepository extends JpaRepository<Metrics, Long> {
      * @return Lista di metriche
      */
     List<Metrics> findTop10ByOrderByIdDesc();
+
+    /**
+     * Restituisce un batch di metriche precedenti al cutoff (formato YYYY-MM-DD HH:MM:SS).
+     */
+    List<Metrics> findByTimestampLessThanOrderByIdAsc(String cutoff, Pageable pageable);
 }
