@@ -227,7 +227,7 @@ Copiare `.env.example` in `.env` e compilare i valori. Il file `.env` è ignorat
 | `GHCR_TOKEN` | `verify-ghcr.sh` | PAT classic con scope `read:packages` |
 | `BACKEND_URL` | agent | Default `http://backend:8080` |
 
-> ⚠️ **Iniezione delle variabili nei container.** Docker Compose usa `.env` solo per l'interpolazione dei file YAML, non lo passa automaticamente ai container. Nei compose attuali il backend riceve solo le variabili `SPRING_DATASOURCE_*`, mentre l'agent in sviluppo non riceve `AUTH_*`. Prima dell'avvio aggiungere `JWT_SECRET`, `JWT_EXPIRATION`, `AUTH_USERNAME`, `AUTH_PASSWORD` al servizio `backend` e `AUTH_USERNAME`, `AUTH_PASSWORD` all'`agent` (oppure usare `env_file: .env`), altrimenti il backend non parte e l'agent non riesce ad autenticarsi.
+> I compose leggono il `.env` e passano esplicitamente `JWT_*` / `AUTH_*` ai servizi `backend` e `agent`. `JWT_SECRET`, `AUTH_USERNAME` e `AUTH_PASSWORD` sono obbligatorie: se mancano, `docker compose` si ferma con un errore prima di avviare i container.
 
 ## Avvio
 
@@ -235,7 +235,7 @@ Copiare `.env.example` in `.env` e compilare i valori. Il file `.env` è ignorat
 
 ```bash
 cp .env.example .env
-# compila .env e applica la nota sull'iniezione delle variabili qui sopra
+# compila .env: JWT_SECRET, AUTH_USERNAME e AUTH_PASSWORD sono obbligatorie
 
 docker compose up -d --build
 ```
@@ -308,7 +308,6 @@ Il workflow `.github/workflows/ci-cd.yml` compila e pubblica **solo immagini `li
 ## Limiti noti
 
 - **Sessione frontend:** il JWT è salvato in `localStorage` e non esiste refresh token; alla scadenza (24 h di default) si torna al login. Un XSS sulla dashboard potrebbe leggere il token.
-- **Variabili nei compose:** vedi la nota nella sezione [Configurazione](#configurazione); senza `JWT_SECRET` e `AUTH_*` il backend non si avvia.
 - **SSH:** su Raspberry Pi OS recenti `/var/log/auth.log` può non esistere (log su journald); l'agent restituisce un errore e `total` resta `0`. Inoltre vengono rilette le stesse ultime 500 righe a ogni ciclo, quindi gli eventi si ripetono tra una lettura e l'altra.
 - **Storage:** nessuna retention o paginazione. La GET restituisce solo 10 record, ma la tabella `metrics` cresce indefinitamente.
 - **Watchtower:** controlla tutti i container visibili dal socket Docker, non solo quelli di PiWatch. Per limitarlo usare `--label-enable` e una label sui servizi.

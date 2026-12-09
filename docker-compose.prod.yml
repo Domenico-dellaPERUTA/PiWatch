@@ -11,6 +11,10 @@ services:
       SPRING_DATASOURCE_USERNAME: ${USER_DB:-piwatch_user}
       SPRING_DATASOURCE_PASSWORD: ${PASS_DB:-piwatch_password}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET non impostata nel .env}"
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      AUTH_USERNAME: "${AUTH_USERNAME:?AUTH_USERNAME non impostata nel .env}"
+      AUTH_PASSWORD: "${AUTH_PASSWORD:?AUTH_PASSWORD non impostata nel .env}"
     networks:
       - piwatch-network
 
@@ -36,8 +40,8 @@ services:
       - backend
     environment:
       - BACKEND_URL=http://backend:8080
-      - AUTH_USERNAME=${AUTH_USERNAME}  # JWT Basic Auth username
-      - AUTH_PASSWORD=${AUTH_PASSWORD}  # JWT Basic Auth password
+      - AUTH_USERNAME=${AUTH_USERNAME:?AUTH_USERNAME non impostata nel .env}  # JWT Basic Auth username
+      - AUTH_PASSWORD=${AUTH_PASSWORD:?AUTH_PASSWORD non impostata nel .env}  # JWT Basic Auth password
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /sys:/sys:ro
