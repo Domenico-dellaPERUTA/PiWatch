@@ -119,7 +119,7 @@ Note importanti:
 - Lo schema è gestito da Hibernate con `ddl-auto: update`: **non ci sono migrazioni** (Flyway/Liquibase).
 - CPU, RAM e disco sono salvati come **stringhe con unità** (es. `"4 cores"`, `"12.5%"`, `"3.8 GB"`), non come numeri.
 - Il timestamp è una stringa locale `YYYY-MM-DD HH:MM:SS`, senza timezone.
-- `ssh.events_json` è il risultato di `Object.toString()`, quindi **non è JSON valido**; il frontend usa solo `total`.
+- `ssh.events_json` è salvato come `TEXT` ed è il risultato di `Object.toString()`, quindi **non è JSON valido**; il frontend usa solo `total`.
 
 ## API REST
 
@@ -280,7 +280,7 @@ cp .env.example .env
 ```
 
 - `docker-compose.prod.yml` usa le immagini GHCR e collega il frontend alla rete esterna `proxy_net`.
-- Nginx Proxy Manager: inoltrare `watch.local` → `piwatch-frontend:80`.
+- Nginx Proxy Manager: inoltrare `watch.local` (o `watch.home`) → `piwatch-frontend:80` senza aggiungere location separate per `/api` (il backend non è su `proxy_net` ed è già proxato da `piwatch-frontend` tramite DNS interno Docker).
 - Al primo accesso usare le credenziali `AUTH_USERNAME` / `AUTH_PASSWORD` del `.env`.
 - Watchtower controlla gli aggiornamenti ogni 300 secondi e rimuove le vecchie immagini.
 - `./update-force.sh` fa `git pull` e riavvia forzando il pull delle immagini.
@@ -332,7 +332,7 @@ Invarianti da rispettare:
 
 - Il contratto `POST /metrics` usa **stringhe con unità** per CPU/RAM/disco e timestamp locale senza timezone; `temperature` è nullable.
 - `GET /metrics` restituisce **entità JPA complete** (con gli id annidati), non DTO, e solo gli ultimi 10 record.
-- Autenticazione **stateless** con JWT HMAC-SHA256; solo `/api/v1/auth/login` è pubblico. L'agent tiene il token in memoria e rifà login su `401`; il frontend lo salva in `localStorage`, lo invia con un interceptor e su `401` esegue logout e redirect a `/login`.
+- Autenticazione **stateless** con JWT HMAC-SHA256; solo `/api/v1/auth/login` (e il dispatch interno `/error`) è pubblico. L'agent tiene il token in memoria e rifà login su `401`; il frontend lo salva in `localStorage`, lo invia con un interceptor e su `401` esegue logout e redirect a `/login`.
 - Lo schema DB è generato da Hibernate (`ddl-auto: update`), non esistono migrazioni: modificare le entity è sufficiente, ma attenzione ai dati esistenti.
 - L'agent vede solo i container **running** e usa il socket Docker in sola lettura.
 - Le route della dashboard sono protette da `authGuard`; `/login` usa `guestGuard` per rimandare gli utenti già autenticati alla dashboard.
