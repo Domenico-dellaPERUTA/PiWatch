@@ -5,7 +5,8 @@ services:
     container_name: piwatch-backend
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/piwatch
       SPRING_DATASOURCE_USERNAME: ${USER_DB:-piwatch_user}
