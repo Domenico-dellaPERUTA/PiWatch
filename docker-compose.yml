@@ -41,6 +41,7 @@ services:
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       AUTH_USERNAME: "${AUTH_USERNAME:?AUTH_USERNAME non impostata nel .env}"
       AUTH_PASSWORD: "${AUTH_PASSWORD:?AUTH_PASSWORD non impostata nel .env}"
+      METRICS_RETENTION_DAYS: ${METRICS_RETENTION_DAYS:-5}
     networks:
       - piwatch-network
 
