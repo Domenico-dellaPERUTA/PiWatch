@@ -7,6 +7,7 @@ import lombok.*;
 public class SshInfo {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(columnDefinition = "TEXT")
     private String eventsJson; // memorizzare Object come stringa JSON, semplice e diretto
     private int total;
 }

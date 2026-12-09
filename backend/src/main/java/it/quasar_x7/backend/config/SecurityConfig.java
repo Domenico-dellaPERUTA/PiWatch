@@ -44,6 +44,9 @@ public class SecurityConfig {
 
             // 4. Regole di autorizzazione
             .authorizeHttpRequests(auth -> auth
+                // Dispatch interni /error (evita che un errore 500 diventi un falso 401)
+                .requestMatchers("/error").permitAll()
+
                 // Endpoint pubblico per il login (chiunque può chiamarlo)
                 .requestMatchers("/api/v1/auth/login").permitAll()
                 
